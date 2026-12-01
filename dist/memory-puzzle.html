@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101f24">
+  <title>Шесть карточек · Аномалия Юми 2200 · EXstudio</title>
+  <link rel="stylesheet" href="memory-puzzle.css">
+  <script src="memory-puzzle.js" defer></script>
+</head>
+<body>
+  <main class="game">
+    <nav><a href="attention.html">Другие пробы</a><span>EXstudio</span></nav>
+    <header id="puzzle-header">
+      <p class="context">Аномалия Юми 2200</p>
+      <h1>Шесть карточек</h1>
+      <p class="thought">«Меня всю знобит. Нужно собраться с мыслями».</p>
+      <p class="rules">Расставьте все шесть команд так, чтобы в конце горели все фигуры. Условие каждой команды проверяется в момент её выполнения.</p>
+    </header>
+    <section class="signals" id="signals" aria-label="Состояние фигур">
+      <div id="figures" class="figures"></div>
+      <p>В начале горит только треугольник. «Переключить» значит зажечь погашенную фигуру или погасить горящую.</p>
+    </section>
+    <div class="board" id="board">
+      <section class="panel" aria-labelledby="deck-title">
+        <h2 id="deck-title">Карточки</h2>
+        <p class="guide">Нажмите на карточку, чтобы добавить её в конец цепочки.</p>
+        <div class="deck" id="deck"></div>
+      </section>
+      <section class="panel sequence" aria-labelledby="chain-title">
+        <h2 id="chain-title">Цепочка <small id="count"></small></h2>
+        <p class="guide">Команды идут сверху вниз. Порядок можно менять.</p>
+        <ol id="chain"></ol>
+        <div class="controls">
+          <button class="primary" id="check" disabled>Проверить</button>
+          <button id="reset" disabled>Сбросить</button>
+          <button id="leave">Пропустить головоломку</button>
+        </div>
+        <p id="feedback" class="feedback" role="status">Добавьте все шесть карточек.</p>
+      </section>
+    </div>
+    <section id="last-choice" class="story" hidden aria-labelledby="choice-title">
+      <h2 id="choice-title" tabindex="-1">Последнее действие</h2>
+      <p id="moment"></p>
+      <div class="controls">
+        <button id="crawl">Попробовать выбраться</button>
+        <button id="rest">Остаться в покое</button>
+      </div>
+    </section>
+    <section id="outcome" class="story" hidden aria-labelledby="outcome-title">
+      <h2 id="outcome-title" tabindex="-1"></h2>
+      <p id="outcome-story"></p>
+      <div class="controls">
+        <button class="primary" id="retry">Сыграть ещё раз</button>
+        <a href="./">В меню игры</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

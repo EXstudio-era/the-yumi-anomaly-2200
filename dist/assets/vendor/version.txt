@@ -1,0 +1,2 @@
+hls.js 1.7.4
+Source: https://registry.npmjs.org/hls.js/-/hls.js-1.7.4.tgz

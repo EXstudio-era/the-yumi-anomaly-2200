@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="google" content="notranslate">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101f24">
+  <meta name="description" content="The Yumi Anomaly 2200 · EXstudio">
+  <title>The Yumi Anomaly 2200 · EXstudio</title>
+  <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+  <link rel="apple-touch-icon" href="assets/yumi-icon-192.png">
+  <link rel="preload" href="assets/ex-studio.webp" as="image">
+  <link rel="stylesheet" href="styles.css?v=wasteland">
+  <link rel="stylesheet" href="story-rebuild.css?v=five-acts">
+  <script src="assets/vendor/hls.light.min.js" defer></script>
+  <script src="story-scenes.js?v=five-acts" defer></script>
+  <script src="story-rebuild.js?v=five-acts" defer></script>
+</head>
+<body>
+  <main id="app">
+    <section class="title-screen" id="title-screen" aria-labelledby="game-title">
+      <div class="title-atmosphere" aria-hidden="true"></div>
+      <div class="card-snow title-snow" data-flakes="26" aria-hidden="true"></div>
+      <div class="title-frost" aria-hidden="true"></div>
+      <button class="title-sound" id="title-sound" aria-label="Включить музыку" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 5-6 4H2v6h3l6 4V5Zm4 3a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg></button>
+      <header class="studio-lockup" lang="en">
+        <img class="studio-logo" src="assets/ex-studio.webp" width="1774" height="887" alt="EXstudio">
+      </header>
+      <div class="title-content">
+        <h1 id="game-title" lang="en"><span class="title-first">The Yumi</span><span class="title-second">Anomaly</span><span class="title-year">2200</span></h1>
+        <button class="start-button" id="start-game" lang="en"><span>Start Game</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-5-5 5 5-5 5"/></svg></button>
+      </div>
+      <div class="title-corner corner-top-left" aria-hidden="true"></div><div class="title-corner corner-bottom-right" aria-hidden="true"></div>
+    </section>
+
+    <section id="story-screen" class="story-screen" hidden aria-label="Аномалия Юми">
+      <div id="story-visual" class="story-visual">
+        <video id="story-video" playsinline preload="metadata" aria-label="Видео сцены"></video>
+      </div>
+      <div id="media-controls" class="media-controls" hidden>
+        <button id="play-video" type="button" hidden>Включить видео</button>
+        <button id="skip-cut" type="button" hidden>Пропустить</button>
+        <p id="media-error" role="status" hidden>Видео не загрузилось.</p>
+      </div>
+      <section id="story-panel" class="story-panel" hidden aria-labelledby="story-title">
+        <div class="card-snow dialogue-snow" data-flakes="32" aria-hidden="true"></div>
+        <div class="dialogue-frost" aria-hidden="true"></div>
+        <header class="story-toolbar">
+          <a href="./">В меню</a>
+          <button id="story-back" type="button">Назад</button>
+          <button id="story-sound" type="button" aria-pressed="false">Звук</button>
+        </header>
+        <div id="story-content" class="story-content">
+          <h2 id="story-title" tabindex="-1"></h2>
+          <div id="story-copy"></div>
+          <div id="story-actions" class="story-actions"></div>
+          <p id="story-feedback" aria-live="polite" hidden></p>
+        </div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

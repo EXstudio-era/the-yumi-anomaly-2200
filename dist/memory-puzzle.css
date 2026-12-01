@@ -1,0 +1,64 @@
+:root {
+  color-scheme: dark;
+  font: 100%/1.45 system-ui, sans-serif;
+  color: #e8eeea;
+  background: #0b151a;
+  --muted: #b3c4c7;
+  --edge: #3e5659;
+  --warm: #f1ce98;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: radial-gradient(ellipse at 30% 0%, #213b42, transparent 65%); }
+.game { max-width: 74rem; min-height: 100dvh; margin: auto; padding: 1.4rem clamp(1rem, 4vw, 3rem) 3rem; }
+nav { display: flex; justify-content: space-between; gap: 1rem; color: var(--muted); border-bottom: 1px solid var(--edge); padding-bottom: .85rem; }
+a { color: var(--warm); text-underline-offset: .22em; }
+header { padding: 1.6rem 0 .6rem; }
+.context { letter-spacing: .13em; text-transform: uppercase; font-size: .875rem; color: var(--muted); margin: 0; }
+h1 { font-size: clamp(2.2rem, 6vw, 4.25rem); font-family: Georgia, serif; font-weight: 400; line-height: 1; margin: .35rem 0 .8rem; color: var(--warm); }
+h2 { margin: 0; font-size: 1.15rem; }
+.thought { font-style: italic; color: #d8dfd5; margin: .4rem 0 .8rem; }
+.rules { margin: 0 0 .65rem; max-width: 44rem; }
+.signals { padding: .75rem 1rem; border-block: 1px solid var(--edge); background: #0e1d22; }
+.signals p { margin: .55rem 0 0; color: var(--muted); }
+.figures { display: flex; flex-wrap: wrap; gap: .55rem 1.5rem; }
+.figure { display: inline-flex; align-items: center; gap: .55rem; }
+.symbol { display: grid; place-items: center; border: 1px solid var(--edge); border-radius: .4rem; width: 2.25rem; height: 2.25rem; font-size: 1.45rem; color: #a6bcc1; }
+.is-lit .symbol { color: var(--warm); border-color: #bc945d; background: #4a3828; }
+.board { display: grid; grid-template-columns: 1.2fr 1fr; gap: 1rem; margin-top: 1rem; align-items: start; }
+.panel, .story { padding: 1rem; border: 1px solid var(--edge); border-radius: .55rem; background: #112228; min-width: 0; }
+.guide { color: var(--muted); margin: .3rem 0 .75rem; }
+.deck { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+button { font: inherit; min-height: 2.75rem; border: 1px solid var(--edge); border-radius: .4rem; background: #20373e; color: inherit; cursor: pointer; padding: .5rem .75rem; }
+button:hover:enabled { border-color: var(--warm); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--warm); outline-offset: 3px; }
+button:disabled { opacity: .51; cursor: default; }
+.card { display: grid; grid-template-columns: 1.35rem 1fr; gap: .45rem; text-align: left; align-content: start; padding: .65rem; }
+.card-number { color: var(--warm); font-variant-numeric: tabular-nums; }
+.card small { color: var(--muted); display: block; margin-top: .2rem; font-size: .875rem; }
+.card strong { display: block; font-weight: 600; }
+#count { color: var(--muted); margin-left: .3rem; font-weight: 400; }
+ol { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; }
+.step { display: flex; align-items: center; justify-content: space-between; gap: .4rem; padding: .35rem .45rem; border: 1px solid var(--edge); border-radius: .35rem; }
+.step span { min-width: 0; }
+.step small { display: block; color: var(--muted); font-size: .875rem; }
+.step .order { color: var(--warm); padding-right: .4rem; font-variant-numeric: tabular-nums; }
+.step[data-state="done"] { border-color: #629483; }
+.step[data-state="failed"] { border-color: #e69a85; }
+.step-actions { display: flex; gap: .2rem; }
+.step-actions button { padding: .15rem; min-width: 2.15rem; }
+.controls { display: flex; gap: .55rem; flex-wrap: wrap; margin-top: .8rem; }
+.primary { background: var(--warm); color: #18252a; border-color: transparent; font-weight: 700; }
+.feedback { min-height: 3em; color: var(--muted); margin: .7rem 0 0; }
+.story { max-width: 44rem; margin: clamp(2rem, 13vh, 7rem) auto 0; padding: clamp(1rem, 4vw, 2.5rem); }
+.story h2 { font: 400 clamp(1.9rem, 5vw, 3.1rem)/1.1 Georgia, serif; color: var(--warm); }
+.story p { max-width: 36rem; margin: 1.25rem 0; }
+.story .controls { align-items: center; gap: .75rem; }
+.story[data-ending="saved"] { border-color: #89a998; }
+.story[data-ending="lost"] { border-color: #b17f7e; }
+@media (max-width: 760px) { .board { grid-template-columns: 1fr; } .game { padding-top: 1rem; } }
+@media (max-width: 430px) {
+  .deck { grid-template-columns: 1fr; }
+  .figures { gap: .45rem .85rem; }
+  .symbol { width: 1.9rem; height: 1.9rem; }
+}

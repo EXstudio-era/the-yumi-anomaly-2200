@@ -1,0 +1,62 @@
+.attention { max-width: 53rem; }
+.attention .room {
+  display: grid;
+  align-content: end;
+  min-height: clamp(14rem, 44vw, 24rem);
+  margin: 1.15rem 0 .85rem;
+  padding: clamp(1rem, 4vw, 2rem);
+  border: 1px solid var(--edge);
+  border-radius: .55rem;
+  background: linear-gradient(0deg, #0a151bf5 0%, #0a151bc0 35%, #0a151b15 90%),
+    #112228 url("assets/room-poster.webp") center 45% / cover;
+}
+.room .thought { margin-block: .15rem 0; }
+.modes, .options { display: grid; gap: .65rem; }
+.modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mode { text-align: left; padding: 1rem; background: #172a31; }
+.mode strong { display: block; margin-bottom: .2rem; color: var(--warm); font-size: 1.15rem; }
+.mode span { display: block; color: var(--muted); }
+.previous-test { display: inline-block; margin-top: 1.15rem; }
+.attention .panel { padding: clamp(1rem, 3.5vw, 1.5rem); }
+.scene { margin: .7rem 0 1.15rem; font-weight: 500; }
+.options button { text-align: left; min-height: 3rem; }
+.footer-controls { align-items: center; }
+.text-button { background: transparent; color: var(--warm); border-color: transparent; }
+.breathing { text-align: center; }
+.breath-figure {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 9.5rem;
+  isolation: isolate;
+}
+.breath-ring {
+  position: absolute;
+  z-index: -1;
+  width: 7.8rem;
+  aspect-ratio: 1;
+  border: 2px solid #afdbd9;
+  border-radius: 50%;
+  background: radial-gradient(circle, #14282c 44%, #274a50 100%);
+  box-shadow: 0 0 1.5rem #a6dade33, inset 0 0 .65rem #a6dade45;
+  transform: scale(.72);
+  transition-property: transform;
+  transition-timing-function: ease-in-out;
+}
+.breathing[data-phase="in"] .breath-ring { transform: scale(1.08); }
+.breathing[data-phase="out"] .breath-ring { transform: scale(.72); border-style: dashed; }
+#breath-phase {
+  background: #14282c;
+  padding: .15rem .35rem;
+  border-radius: .25rem;
+  font-weight: 650;
+}
+#breath-thought { min-height: 2.9em; margin: .2rem 0 .8rem; }
+#breath-tap { min-width: min(100%, 12rem); }
+@media (max-width: 520px) {
+  .modes { grid-template-columns: 1fr; }
+  .mode { padding: .8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .breath-ring { transition: none !important; transform: none !important; }
+}

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101f24">
+  <title>Пробы внимания · Аномалия Юми 2200 · EXstudio</title>
+  <link rel="stylesheet" href="memory-puzzle.css">
+  <link rel="stylesheet" href="attention.css">
+  <script src="attention.js" defer></script>
+</head>
+<body>
+  <main class="game attention">
+    <nav><a href="./">В меню игры</a><span>EXstudio</span></nav>
+
+    <section id="select-mode">
+      <header class="room">
+        <p class="context">Аномалия Юми 2200</p>
+        <h1 id="lab-title" tabindex="-1">Пробы внимания</h1>
+        <p class="thought">«В комнате двадцать три градуса. Почему меня всю знобит?»</p>
+      </header>
+      <div class="modes">
+        <button class="mode" id="sense-mode" type="button">
+          <strong>Что я чувствую?</strong>
+          <span>Отделить ощущения Юми от её догадок.</span>
+        </button>
+        <button class="mode" id="breath-mode" type="button">
+          <strong>Поймать дыхание</strong>
+          <span>Отметить четыре выдоха Юми.</span>
+        </button>
+      </div>
+      <a class="previous-test" href="memory-puzzle.html">Шесть карточек</a>
+    </section>
+
+    <section id="sense" hidden aria-labelledby="sense-title">
+      <header>
+        <h1 id="sense-title" tabindex="-1">Что я чувствую?</h1>
+        <p class="rules">Выбери то, что Юми чувствует или слышит прямо сейчас.</p>
+      </header>
+      <div class="panel">
+        <p id="sense-count" class="context"></p>
+        <h2 class="scene" id="sense-scene" tabindex="-1"></h2>
+        <div class="options" id="sense-options"></div>
+        <p id="sense-feedback" class="feedback" role="status"></p>
+      </div>
+    </section>
+
+    <section id="breath" hidden aria-labelledby="breath-title">
+      <header>
+        <h1 id="breath-title" tabindex="-1">Поймать дыхание</h1>
+        <p class="rules">Нажми «Отметить выдох», когда круг сжимается. Один раз за выдох.</p>
+      </header>
+      <div class="panel breathing" id="breathing">
+        <p id="breath-count" class="context">0 из 4</p>
+        <div class="breath-figure">
+          <div class="breath-ring" id="breath-ring" aria-hidden="true"></div>
+          <span id="breath-phase" role="status">Готова?</span>
+        </div>
+        <p id="breath-thought" class="thought" aria-hidden="true"></p>
+        <button type="button" class="primary" id="breath-tap">Начать</button>
+        <p id="breath-feedback" class="feedback" role="status"></p>
+      </div>
+    </section>
+
+    <div class="controls footer-controls" id="puzzle-actions" hidden>
+      <button id="skip" type="button">Пропустить пробу</button>
+      <button class="text-button" id="change-mode" type="button">Выбрать другую пробу</button>
+    </div>
+
+    <section id="last-choice" class="story" hidden aria-labelledby="choice-title">
+      <h2 id="choice-title" tabindex="-1">Последнее действие</h2>
+      <p id="moment"></p>
+      <div class="controls">
+        <button id="crawl" type="button">Попробовать выбраться</button>
+        <button id="rest" type="button">Остаться в покое</button>
+      </div>
+    </section>
+    <section id="outcome" class="story" hidden aria-labelledby="outcome-title">
+      <h2 id="outcome-title" tabindex="-1"></h2>
+      <p id="outcome-story"></p>
+      <div class="controls">
+        <button class="primary" id="retry" type="button">Повторить пробу</button>
+        <button class="text-button" id="return-to-modes" type="button">Выбрать другую пробу</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
