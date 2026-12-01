@@ -53,9 +53,10 @@
   function syncSound() {
     sound.setAttribute('aria-pressed', String(!muted));
     sound.setAttribute('aria-label', muted ? 'Включить звук' : 'Выключить звук');
-    video.muted = muted || video.loop || !!storyScenes[scene]?.silent;
+    const useVideoAudio = activeLoop === 'room';
+    video.muted = muted || (video.loop && !useVideoAudio) || !!storyScenes[scene]?.silent;
     roomAudio.muted = muted;
-    if (!roomSound) roomAudio.pause();
+    if (!roomSound || useVideoAudio) roomAudio.pause();
     else if (!muted && roomAudio.paused) roomAudio.play().catch(() => {});
   }
 
