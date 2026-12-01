@@ -20,9 +20,6 @@
   const titleSound = get('title-sound');
   const assets = 'assets/story-rebuild/';
   const music = new Audio('assets/intro-ambient.mp3');
-  const roomAudio = new Audio(assets + 'shots/room-ambience.m4a');
-  roomAudio.loop = true;
-  roomAudio.preload = 'none';
   const sharedLoops = new Set(['room', 'office', 'map', 'higgs', 'road']);
   music.loop = true;
   music.volume = 0.4;
@@ -31,7 +28,6 @@
   let hls;
   let mediaRevision = 0;
   let muted = false;
-  let roomSound = false;
   const selectedBranches = new Map();
   let cardProgress = [];
   let triedToMove = false;
@@ -55,9 +51,6 @@
     sound.setAttribute('aria-label', muted ? 'Включить звук' : 'Выключить звук');
     const useVideoAudio = activeLoop === 'room';
     video.muted = muted || (video.loop && !useVideoAudio) || !!storyScenes[scene]?.silent;
-    roomAudio.muted = muted;
-    if (!roomSound || useVideoAudio) roomAudio.pause();
-    else if (!muted && roomAudio.paused) roomAudio.play().catch(() => {});
   }
 
   function mediaControlState() {
@@ -121,7 +114,6 @@
   }
 
   function showCut(cut) {
-    roomSound = false;
     clearMedia();
     screen.dataset.mode = 'cut';
     panel.hidden = true;
@@ -151,8 +143,7 @@
     readyToPlay(revision);
   }
 
-  function showPanel(name, heading, view = 'scene', inLivingRoom = false, location = name) {
-    roomSound = inLivingRoom;
+  function showPanel(name, heading, view = 'scene', location = name) {
     screen.dataset.mode = view;
     panel.dataset.dialogueBackdrop = location || 'room';
     panel.hidden = false;
@@ -193,7 +184,6 @@
   function goBack() {
     const previous = history.pop();
     if (!previous) {
-      roomSound = false;
       clearMedia();
       syncSound();
       screen.hidden = true;
@@ -216,7 +206,7 @@
 
   function showCards(focusNext = false) {
     renderCurrent = () => showCards();
-    showPanel('room-mid', 'Разобрать день', 'cards', true);
+    showPanel('room-mid', 'Разобрать день', 'cards');
     const rowIndex = cardProgress.findIndex(item => !item.answered);
     const active = cardProgress[rowIndex];
     const questionGroup = storyCards[rowIndex];
@@ -289,7 +279,7 @@
 
     const step = storyScenes[name];
     if (step.cut) return showCut(step);
-    showPanel(step.loop, step.title, 'scene', step.location === 'room', step.location);
+    showPanel(step.loop, step.title, 'scene', step.location);
     if (step.branch) selectedBranches.set(Number(step.branch[0]), step.branch);
     const reply = branchReplies[selectedBranches.get(step.convergence)];
     if (reply) lines(reply);
