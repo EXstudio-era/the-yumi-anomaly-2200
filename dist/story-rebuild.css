@@ -3,20 +3,22 @@
   --accent: #efd0a4;
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(20rem, 34%);
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   width: 100%;
   height: 100%;
   color: #e2e7e5;
   background: #0a1216;
 }
-.story-visual { display: grid; place-items: center; min-width: 0; min-height: 0; background: #070d10 center / contain no-repeat; }
+.story-visual { overflow: hidden; display: grid; place-items: center; min-width: 0; min-height: 0; background: #070d10 center / contain no-repeat; }
 .story-visual video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.story-screen:is([data-mode="scene"], [data-mode="cards"]) .story-visual { background-size: cover; }
+.story-screen:is([data-mode="scene"], [data-mode="cards"]) .story-visual video { object-fit: cover; object-position: center; }
 .story-screen[data-mode="cut"] { grid-template-columns: 100%; }
-.story-screen[data-mode="cards"] { grid-template-columns: minmax(0, 3fr) minmax(24rem, 2fr); }
+.story-screen[data-mode="cards"] { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 .story-screen[data-mode="result"] { grid-template-columns: 1fr; }
 .story-panel { display: flex; min-width: 0; min-height: 0; flex-direction: column; border-left: 1px solid var(--line); background: #152329; }
 .story-toolbar { display: flex; justify-content: space-between; align-items: center; padding: .65rem 1rem; border-bottom: 1px solid var(--line); }
-.story-toolbar a { color: var(--accent); text-underline-offset: .22em; }
+#story-menu { color: var(--accent); text-underline-offset: .22em; }
 .story-content { padding: clamp(1.15rem, 3vw, 2.25rem); overflow: auto; overscroll-behavior: contain; }
 .story-content h2 { margin: 0 0 1.1rem; font: 400 clamp(1.65rem, 3.1vw, 2.85rem)/1.05 Georgia, serif; color: var(--accent); }
 .story-content p { margin: 0 0 .8rem; font-size: 1rem; line-height: 1.55; }
@@ -34,7 +36,7 @@
 .story-actions button { text-align: left; }
 .story-toolbar button { padding-inline: .7rem; }
 .story-actions button:hover, .story-toolbar button:hover, .media-controls button:hover { border-color: var(--accent); }
-.story-actions button:focus-visible, .story-toolbar a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.story-actions button:focus-visible, #story-menu:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .story-actions button.primary { color: #18252a; background: var(--accent); border-color: var(--accent); font-weight: 700; }
 .story-actions button.quiet { color: #c8d3d3; background: transparent; }
 .media-controls { position: absolute; z-index: 1; right: 1rem; bottom: 1rem; display: flex; flex-wrap: wrap; justify-content: end; align-items: center; gap: .45rem; }
@@ -54,41 +56,28 @@
 .story-screen[data-mode="result"] .story-visual { display: none; }
 .story-screen[data-mode="result"] .story-panel { border: 0; background: radial-gradient(ellipse at top, #1b3038, #0c161b); }
 .story-screen[data-mode="result"] .story-content { width: min(100%, 42rem); margin: auto; }
-@media (max-width: 740px) {
-  .story-screen, .story-screen[data-mode="cards"] { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+@media (max-width: 560px) and (orientation: portrait) {
+  .story-screen, .story-screen[data-mode="cards"] { grid-template-columns: 1fr; grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); }
   .story-screen[data-mode="cut"], .story-screen[data-mode="result"] { grid-template-rows: 100%; }
-  .story-screen:not([data-mode="cut"]) .story-visual { height: min(35dvh, 56.25vw); }
   .story-panel { border-left: 0; border-top: 1px solid var(--line); }
 }
 
-/* The scene video is a sibling and does not share these layers. */
+/* The same scene fills the canvas behind the dialogue panel. */
+.story-visual { grid-area: 1 / 1 / -1 / -1; }
 .story-panel {
   position: relative;
   isolation: isolate;
   overflow: hidden;
 }
-.story-screen:not([data-mode="result"]) .story-panel {
-  background:
-    linear-gradient(180deg, #102831ae, #102831d4 54%, #0b2839b3),
-    linear-gradient(#3d717e61, #3d717e61),
-    var(--dialogue-art, url('assets/dialogue-wasteland.jpg')) var(--dialogue-crop, 64% center) / cover no-repeat;
+.story-screen:is([data-mode="scene"], [data-mode="cards"]) .story-panel {
+  grid-area: 1 / 2;
+  background: linear-gradient(90deg, #0b2839a8, #0b2839c7 35%, #102831d1);
 }
-.story-panel[data-dialogue-backdrop="office"] {
-  --dialogue-art: url('assets/dialogue-institute.jpg');
-  --dialogue-crop: 56% center;
-}
-.story-panel[data-dialogue-backdrop="higgs"] {
-  --dialogue-art: url('assets/dialogue-capitol.jpg');
-  --dialogue-crop: 50% center;
-}
-.story-screen[data-mode="investigation"] .story-panel,
-.story-panel[data-dialogue-backdrop="map"] {
-  --dialogue-art: url('assets/dialogue-gravity.jpg');
-  --dialogue-crop: 56% center;
-}
-.story-screen[data-mode="cards"] .story-panel {
-  --dialogue-art: url('assets/dialogue-fog.jpg');
-  --dialogue-crop: 46% center;
+@media (max-width: 560px) and (orientation: portrait) {
+  .story-screen:is([data-mode="scene"], [data-mode="cards"]) .story-panel {
+    grid-area: 2 / 1;
+    background: linear-gradient(180deg, #0b2839a8, #0b2839d1 30%, #102831e5);
+  }
 }
 .dialogue-snow { z-index: -1; opacity: .82; }
 .dialogue-frost {
@@ -99,7 +88,7 @@
   border: solid transparent;
   border-width: 24px 29px 24px 0;
   border-image: url('assets/snow-edge.webp') 64 stretch;
-  opacity: .66;
+  opacity: .82;
 }
 .story-screen[data-mode="result"] :is(.dialogue-snow, .dialogue-frost) { display: none; }
 .story-screen:not([data-mode="result"]) .story-toolbar {
@@ -108,7 +97,7 @@
   border-bottom-color: transparent;
   padding: .9rem clamp(1rem, 2.7vw, 2.25rem);
 }
-.story-screen:not([data-mode="result"]) .story-toolbar a {
+.story-screen:not([data-mode="result"]) #story-menu {
   padding: .55rem .75rem;
   border: 1px solid var(--line);
   border-radius: .75rem;
@@ -132,10 +121,99 @@
   background: #122830e8;
 }
 .story-screen[data-mode="scene"] .story-actions button { text-align: center; }
-@media (min-width: 741px) {
-  .story-screen[data-mode="scene"] { grid-template-columns: minmax(0, 3fr) minmax(20rem, 2fr); }
-}
-@media (max-width: 740px) {
+@media (max-width: 560px) and (orientation: portrait) {
   .dialogue-frost { border-width: 10px 14px 10px 0; }
   .story-screen[data-mode="scene"] .story-content { margin: 0 auto; }
+}
+
+.story-toolbar {gap: .4rem; flex-wrap: wrap;}
+#story-sound {display: grid; place-items: center; width: 2.75rem; padding: 0; border-radius: 50%; background: #adc4ca55;}
+#story-sound[aria-pressed="false"] {opacity: .65;}
+.story-screen[data-mode="scene"] h2 {font-family: inherit; font-weight: 400;}
+.story-screen[data-mode="scene"] .story-actions button {font-weight: 400;}
+@media (max-width: 800px) {
+  .story-screen:not([data-mode="result"]) .story-toolbar {padding: .65rem .7rem;}
+  .story-toolbar button {padding-inline: .45rem; font-size: .875rem;}
+  .story-content {padding-inline: .85rem;}
+}
+.result-guide {margin: 1rem 0; border: 1px solid var(--line); border-radius: .55rem; padding: .7rem .85rem;}
+.result-guide summary {cursor: pointer; color: var(--accent);}
+.result-guide h3 {margin: .8rem 0 .35rem; font-size: 1rem;}
+
+.return-dialog { width: min(36rem, calc(100% - 2rem)); max-height: 85dvh; overflow: auto; box-sizing: border-box; padding: 1.4rem; border: 1px solid #607b83; border-radius: 1rem; color: #e2e7e5; background: #112a34; }
+.return-dialog::backdrop { background: #050c12b8; }
+.return-dialog h2 { margin-top: 0; color: #efd0a4; font-size: 1.4rem; }
+.return-list { display: grid; gap: .65rem; margin-block: 1.2rem; }
+.return-dialog button { min-height: 2.75rem; padding: .7rem .85rem; border: 1px solid #607b83; border-radius: .65rem; background: #193842; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.return-dialog button:focus-visible { outline: 2px solid #efd0a4; outline-offset: 2px; }
+.return-footer { display: flex; flex-wrap: wrap; gap: .7rem; }
+.story-toolbar button:disabled { opacity: .45; cursor: default; }
+
+.story-visual[data-image-layout="beside-dialogue"] { background-position: right 40vw center; }
+@media (max-width: 560px) and (orientation: portrait) {
+  .story-visual[data-image-layout="beside-dialogue"] { background-position: right center; }
+}
+
+/* Keep the mounting pose centred in the unobstructed left part of the scene. */
+.story-visual[data-image-layout="mounting"] {
+  background-size: auto 100%;
+  background-position: right max(0px, calc(70vw - 76.146dvh)) center;
+}
+@media (max-width: 560px) and (orientation: portrait) {
+  .story-visual[data-image-layout="mounting"] {
+    background-size: auto 40%;
+    background-position: right top;
+  }
+}
+
+/* Keep the rider and handlebars in the open part of the scene. */
+.story-visual[data-image-layout="riding"] {
+  background-size: auto 100%;
+  background-position: right max(0px, calc(70vw - 76.146dvh)) center;
+}
+@media (max-width: 560px) and (orientation: portrait) {
+  .story-visual[data-image-layout="riding"] {
+    background-size: auto 40%;
+    background-position: center top;
+  }
+}
+
+/* Centre the close-up face in the unobstructed left area. */
+.story-visual[data-image-layout="irritated"] {
+  background-size: auto max(100%, 90vw);
+  background-position: left calc(30vw - max(98.5dvh, 88.5vw)) center;
+}
+@media (max-width: 560px) and (orientation: portrait) {
+  .story-visual[data-image-layout="irritated"] {
+    background-size: auto 40%;
+    background-position: center top;
+  }
+}
+
+/* Keep the close-up face clear of the dialogue panel. */
+.story-screen[data-mode="scene"] .story-visual:is([data-image-layout="speaker-yumi"], [data-image-layout="speaker-ji"]) {
+  background-size: auto max(100%, 100vw);
+}
+.story-screen[data-mode="scene"] .story-visual[data-image-layout="speaker-yumi"] {
+  background-position: left calc(30vw - max(107.2dvh, 107.2vw)) center;
+}
+.story-screen[data-mode="scene"] .story-visual[data-image-layout="speaker-ji"] {
+  background-position: left calc(30vw - max(98.2dvh, 98.2vw)) center;
+}
+@media (max-width: 560px) and (orientation: portrait) {
+  .story-screen[data-mode="scene"] .story-visual:is([data-image-layout="speaker-yumi"], [data-image-layout="speaker-ji"]) {
+    background-size: auto 40%;
+    background-position: 65% top;
+  }
+}
+
+.story-screen[data-mode="scene"] .story-visual[data-image-layout="cold-closeup"] {
+  background-size: auto max(100%, 100vw);
+  background-position: left calc(30vw - max(107.2dvh, 107.2vw)) center;
+}
+@media (max-width: 560px) and (orientation: portrait) {
+  .story-screen[data-mode="scene"] .story-visual[data-image-layout="cold-closeup"] {
+    background-size: auto 40%;
+    background-position: 65% top;
+  }
 }

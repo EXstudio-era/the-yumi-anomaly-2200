@@ -15,15 +15,49 @@
   const playVideo = get('play-video');
   const skipCut = get('skip-cut');
   const back = get('story-back');
+  const returnDialog = get('return-dialog');
+  const returnList = get('return-list');
+  const actOneScenes = new Set(Object.keys(storyScenes).filter(name => storyScenes[name].act === 1));
+  const decisionNames = {
+    '1.2': 'Что проверить первым?',
+    '2.1': 'Узнать взгляд Джи со стороны или рассказать о своих чувствах?',
+    '1РН1': 'Поговорить с Авророй или разобраться в себе?',
+    '1РН11': 'Изучить комнату или вспомнить возвращение домой?',
+    '1РН12': 'Что-то сделать или вспомнить порядок действий?',
+    '1РН2': 'Прислушаться к комнате или проследить тревогу?',
+    '1РН21': 'Исследовать тишину или вспомнить домашние дела?',
+    '1РН22': 'Проверить звуки дома или вспомнить дорогу?',
+    '1Р1': 'Попросить осмотр или поговорить с Джи?',
+    '1Р2': 'Принять горячий душ или сделать ещё чашку чая?',
+    '1Р2А': 'Вернуться к Джи или принять душ снова?',
+    '1Р3': 'Объяснить всё автопилотом или проверить свои ощущения?',
+    '1Р4': 'Объяснить тишину или разобраться, почему она пугает?',
+    '1Р5': 'Объяснить провал усталостью или проверить память?',
+  };
+  const continueGame = get('continue-game');
+  const startGame = get('start-game');
+  const saveKey = 'yumi-2200:review-2';
   const mediaError = get('media-error');
   const sound = get('story-sound');
   const titleSound = get('title-sound');
   const assets = 'assets/story-rebuild/';
-  const music = new Audio('assets/intro-ambient.mp3');
+  const music = new Audio('assets/title-seamless.mp3');
+  const backgroundMusic = get('story-music');
+  const roomPurr = get('room-purr');
+  const backgroundLevel = 0.35;
+  backgroundMusic.volume = backgroundLevel;
+  const roomPurrLevel = 0.8;
+  roomPurr.volume = roomPurrLevel;
   const sharedLoops = new Set(['room', 'office', 'map', 'higgs', 'road']);
   music.loop = true;
-  music.volume = 0.4;
+  const titleScreen = get('title-screen');
+  const musicLevel = 0.4;
+  music.volume = musicLevel;
+  let titleMusicEnabled = false;
+  let returningToMenu = false;
   let scene;
+  let dialogueTurn = 0;
+  let jiProgress = { from: null, visits: {} };
   let activeLoop;
   let hls;
   let mediaRevision = 0;
@@ -31,6 +65,46 @@
   const selectedBranches = new Map();
   let cardProgress = [];
   let triedToMove = false;
+  const dialoguePortraits = {
+    yumi: { image: 'assets/yumi-ji-dialogue-portrait.jpg', layout: 'speaker-yumi' },
+    ji: { image: 'assets/ji-dialogue-portrait.jpg', layout: 'speaker-ji' },
+  };
+  const loadedPortraits = new Map();
+
+  function preloadDialoguePortraits() {
+    for (const portrait of Object.values(dialoguePortraits)) {
+      if (loadedPortraits.has(portrait.image)) continue;
+      const image = new Image();
+      image.src = portrait.image;
+      loadedPortraits.set(portrait.image, image);
+    }
+  }
+
+  function dialogueTurns(step, branches = selectedBranches, progress = jiProgress, name = scene) {
+    if (step.jiFragment) {
+      return jiDialogue.lines(step, name, progress).map(([speaker, text]) => ({
+        speaker,
+        portrait: speaker.startsWith('Джи') || speaker === 'Авторский текст, взгляд Джи' ? 'ji' : 'yumi',
+        lines: [[speaker.startsWith('Авторский текст') ? '' : speaker, text]],
+      }));
+    }
+    const reply = branchReplies[branches.get(step.convergence)] || [];
+    const turns = [];
+    for (const [speaker, text] of [...reply, ...step.lines]) {
+      const previous = turns.at(-1);
+      if (previous && (!speaker || speaker === previous.speaker)) previous.lines.push(['', text]);
+      else turns.push({ speaker: speaker || 'Мысли Юми', lines: [[speaker, text]] });
+    }
+    return turns;
+  }
+
+  function isForkFrame(frame) {
+    const step = storyScenes[frame.scene];
+    if (!step || !(step.options?.length > 1)) return false;
+    if (!step.speakerFrames || frame.turn === undefined) return true;
+    const lastTurn = dialogueTurns(step, new Map(frame.branches), frame.ji || { from: null, visits: {} }, frame.scene).length - 1;
+    return frame.turn >= lastTurn;
+  }
 
   function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -49,9 +123,39 @@
   function syncSound() {
     sound.setAttribute('aria-pressed', String(!muted));
     sound.setAttribute('aria-label', muted ? 'Включить звук' : 'Выключить звук');
-    const useVideoAudio = activeLoop === 'room';
-    video.muted = muted || (video.loop && !useVideoAudio) || !!storyScenes[scene]?.silent;
+    // Loop videos contain the old score; the room now uses the common game theme.
+    video.muted = muted || video.loop || !!storyScenes[scene]?.silent;
+    const useBackgroundMusic = !screen.hidden && !returningToMenu
+      && ['scene', 'cards', 'result'].includes(screen.dataset.mode);
+    backgroundMusic.muted = muted;
+    if (useBackgroundMusic && !muted) {
+      if (backgroundMusic.paused) backgroundMusic.play().catch(() => {});
+    } else backgroundMusic.pause();
+    syncRoomPurr();
   }
+
+  function syncRoomPurr() {
+    roomPurr.muted = muted;
+    const inRoom = activeLoop === 'room' && !screen.hidden && !returningToMenu
+      && screen.dataset.mode === 'scene';
+    if (!inRoom || muted || video.paused) {
+      roomPurr.pause();
+      return;
+    }
+    // Follow the picture when it loops, seeks or resumes; choices keep both running.
+    if (roomPurr.readyState > 0 && Number.isFinite(roomPurr.duration) && roomPurr.duration > 0) {
+      const target = video.currentTime % roomPurr.duration;
+      if (Math.abs(roomPurr.currentTime - target) > 0.18) roomPurr.currentTime = target;
+    }
+    roomPurr.playbackRate = video.playbackRate;
+    if (roomPurr.paused) roomPurr.play().catch(() => {});
+  }
+
+  for (const event of ['playing', 'seeked', 'ratechange', 'timeupdate']) {
+    video.addEventListener(event, syncRoomPurr);
+  }
+  video.addEventListener('pause', () => roomPurr.pause());
+  roomPurr.addEventListener('loadedmetadata', syncRoomPurr);
 
   function mediaControlState() {
     mediaControls.hidden = [playVideo, skipCut, mediaError].every(node => node.hidden);
@@ -71,8 +175,8 @@
   }
 
   function mediaFailed(revision) {
-    if (revision !== mediaRevision || !storyScenes[scene]?.cut) return;
-    playVideo.hidden = true;
+    if (revision !== mediaRevision) return;
+    playVideo.hidden = false;
     mediaError.hidden = false;
     mediaControlState();
   }
@@ -85,6 +189,7 @@
     video.onended = null;
     video.onerror = null;
     video.pause();
+    roomPurr.pause();
     video.removeAttribute('src');
     video.removeAttribute('poster');
     visual.style.removeProperty('background-image');
@@ -107,9 +212,12 @@
     video.src = base + '.mp4';
     video.muted = true;
     const revision = mediaRevision;
-    video.onerror = () => { if (revision === mediaRevision) video.hidden = true; };
+    video.onerror = () => mediaFailed(revision);
     video.play().catch(() => {
-      if (revision === mediaRevision && video.paused) video.hidden = true;
+      if (revision === mediaRevision && video.paused) {
+        playVideo.hidden = false;
+        mediaControlState();
+      }
     });
   }
 
@@ -123,7 +231,7 @@
     video.loop = false;
     syncSound();
     const revision = mediaRevision;
-    video.onended = () => { if (revision === mediaRevision) go(cut.next); };
+    video.onended = () => { if (revision === mediaRevision) advanceCut(cut); };
     video.onerror = () => mediaFailed(revision);
     if (cut.cut.endsWith('.m3u8') && !video.canPlayType('application/vnd.apple.mpegurl')) {
       if (!window.Hls?.isSupported()) {
@@ -156,6 +264,7 @@
     syncSound();
     content.scrollTop = 0;
     title.focus({ preventScroll: true });
+    updateReturnControls();
   }
 
   function lines(items) {
@@ -170,38 +279,204 @@
   const history = [];
   let renderCurrent;
 
-  function navigate(run) {
-    const restore = renderCurrent;
-    const state = {
-      scene, triedToMove,
-      branches: new Map(selectedBranches),
+  const knownScene = name => Object.hasOwn(storyScenes, name) || ['cards', 'won', 'lost'].includes(name);
+  const validFrame = frame => frame && knownScene(frame.scene)
+    && (frame.turn === undefined || (Number.isInteger(frame.turn) && frame.turn >= 0))
+    && typeof frame.triedToMove === 'boolean'
+    && (frame.ji === undefined || (frame.ji && typeof frame.ji.visits === 'object'
+      && frame.ji.visits !== null && !Array.isArray(frame.ji.visits)
+      && (frame.ji.from === null || knownScene(frame.ji.from))
+      && Object.entries(frame.ji.visits).every(([id, count]) =>
+        Object.hasOwn(jiDialogue.scenes, id) && Number.isSafeInteger(count) && count >= 0)))
+    && Array.isArray(frame.branches) && frame.branches.every(entry =>
+      Array.isArray(entry) && entry.length === 2 && Number(entry[1]?.[0]) === entry[0]
+      && Object.hasOwn(branchReplies, entry[1]))
+    && Array.isArray(frame.cards) && frame.cards.length === storyCards.length && frame.cards.every((card, i) =>
+      card && typeof card.answered === 'boolean'
+      && (card.card === null || (Number.isInteger(card.card) && card.card >= 0 && card.card < storyCards[i].cards.length)))
+    && (frame.scene !== 'cards' || frame.cards.some(card => !card.answered));
+
+  function readProgress() {
+    try {
+      const data = JSON.parse(localStorage.getItem(saveKey));
+      if (validFrame(data?.frame) && Array.isArray(data.history) && data.history.every(validFrame)) return data;
+    } catch {
+      // Storage can be disabled or unavailable.
+    }
+    return null;
+  }
+
+  let saved = readProgress();
+
+  function snapshot() {
+    return {
+      scene, turn: dialogueTurn, triedToMove,
+      ji: { from: jiProgress.from, visits: { ...jiProgress.visits } },
+      branches: [...selectedBranches],
       cards: cardProgress.map(card => ({ ...card })),
     };
+  }
+
+  function refreshMenu() {
+    continueGame.hidden = !saved;
+    startGame.querySelector('span').textContent = saved ? 'Новая игра' : 'Start Game';
+    startGame.lang = saved ? 'ru' : 'en';
+  }
+
+  function saveProgress() {
+    updateReturnControls();
+    saved = { frame: snapshot(), history: [...history], muted };
+    try { localStorage.setItem(saveKey, JSON.stringify(saved)); }
+    catch { /* A session can still be resumed without storage. */ }
+  }
+
+  function restore(frame) {
+    triedToMove = frame.triedToMove;
+    selectedBranches.clear();
+    for (const [act, branch] of frame.branches) selectedBranches.set(act, branch);
+    cardProgress = frame.cards.map(card => ({ ...card }));
+    jiProgress = frame.ji ? { from: frame.ji.from, visits: { ...frame.ji.visits } } : { from: null, visits: {} };
+    const target = jiDialogue.aliases[frame.scene] || frame.scene;
+    go(target, target === frame.scene ? (frame.turn ?? 0) : 0);
+  }
+
+  function travel(next) {
+    const target = jiDialogue.aliases[next] || next;
+    if (storyScenes[target]?.jiFragment) {
+      jiProgress = {
+        from: scene || null,
+        visits: { ...jiProgress.visits, [target]: (jiProgress.visits[target] || 0) + 1 },
+      };
+    }
+    go(target);
+  }
+
+  function navigate(run) {
+    const previous = snapshot();
+    const render = renderCurrent;
     run();
-    if (renderCurrent !== restore) history.push({ restore, state });
+    if (renderCurrent !== render) {
+      history.push(previous);
+      saveProgress();
+    }
+  }
+
+  function advanceCut(cut) {
+    travel(cut.next);
+    saveProgress();
+  }
+
+  async function showMenu() {
+    if (returningToMenu || screen.hidden) return;
+    returningToMenu = true;
+    saveProgress();
+    const transition = typeof titleScreen.animate === 'function'
+      && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const duration = 360;
+    if (transition) titleScreen.classList.add('menu-transition');
+    titleScreen.hidden = false;
+    titleScreen.inert = true;
+    screen.inert = true;
+    refreshMenu();
+
+    if (titleMusicEnabled) {
+      music.volume = transition ? 0 : musicLevel;
+      music.play().catch(() => {
+        titleMusicEnabled = false;
+        updateTitleSound();
+      });
+    }
+
+    if (transition) {
+      const fade = titleScreen.animate([{ opacity: 0 }, { opacity: 1 }], { duration, easing: 'ease-out' });
+      const initialVolume = video.volume;
+      const initialBackgroundVolume = backgroundMusic.volume;
+      const initialPurrVolume = roomPurr.volume;
+      let fading = true;
+      const start = performance.now();
+      function mix(time) {
+        if (!fading) return;
+        const progress = Math.min(1, Math.max(0, (time - start) / duration));
+        video.volume = initialVolume * (1 - progress);
+        backgroundMusic.volume = initialBackgroundVolume * (1 - progress);
+        roomPurr.volume = initialPurrVolume * (1 - progress);
+        if (titleMusicEnabled) music.volume = musicLevel * progress;
+        if (progress < 1) requestAnimationFrame(mix);
+      }
+      requestAnimationFrame(mix);
+      await fade.finished.catch(() => {});
+      fading = false;
+      video.pause();
+      video.volume = initialVolume;
+      music.volume = musicLevel;
+      titleScreen.classList.remove('menu-transition');
+    } else video.pause();
+
+    backgroundMusic.pause();
+    backgroundMusic.volume = backgroundLevel;
+    roomPurr.pause();
+    roomPurr.volume = roomPurrLevel;
+
+    screen.hidden = true;
+    screen.inert = false;
+    titleScreen.inert = false;
+    returningToMenu = false;
+    continueGame.focus();
   }
 
   function goBack() {
     const previous = history.pop();
-    if (!previous) {
-      clearMedia();
-      syncSound();
-      screen.hidden = true;
-      get('title-screen').hidden = false;
-      get('start-game').focus();
-      return;
+    if (!previous) return showMenu();
+    restore(previous);
+    saveProgress();
+  }
+
+  function returnToFork(fallback) {
+    const index = history.findLastIndex(isForkFrame);
+    if (index >= 0) {
+      const frame = history[index];
+      history.splice(index);
+      restore(frame);
+    } else {
+      selectedBranches.delete(1);
+      go(fallback);
     }
-    const { state, restore } = previous;
-    ({ scene, triedToMove } = state);
-    selectedBranches.clear();
-    for (const [act, branch] of state.branches) selectedBranches.set(act, branch);
-    cardProgress = state.cards;
-    restore();
+    saveProgress();
+  }
+
+  function updateReturnControls() {
+    get('story-menu').textContent = 'Назад к развилке';
+    back.textContent = 'Назад на один ход';
+    back.disabled = history.length === 0;
+  }
+
+  function showReturnChoices() {
+    returnList.replaceChildren();
+    const forks = new Map();
+    history.forEach((frame, index) => {
+      if (isForkFrame(frame)) forks.set(frame.scene, { frame, index });
+    });
+    [...forks.values()].sort((a, b) => a.index - b.index).forEach(({ frame, index }) => {
+      const step = storyScenes[frame.scene];
+      const item = button(step.decisionName || decisionNames[frame.scene] || step.title, () => {
+        returnDialog.close();
+        history.splice(index);
+        restore(frame);
+        saveProgress();
+      });
+      returnList.append(item);
+    });
+    if (!returnList.children.length) {
+      returnList.append(element('p', 'Вы ещё не прошли ни одной развилки.'));
+    }
+    returnDialog.showModal();
   }
 
   function renderChoices(options, emphasize = options.length === 1) {
     actions.replaceChildren(...options.map(({ label, next, run, kind }, index) =>
-      button(label, () => navigate(run ?? (() => go(next))), kind ?? (emphasize && index === 0 ? 'primary' : ''))));
+      button(label, () => {
+        navigate(run ?? (() => travel(next)));
+      }, kind ?? (emphasize && index === 0 ? 'primary' : ''))));
   }
 
   function showCards(focusNext = false) {
@@ -264,50 +539,122 @@
   function result(won) {
     showPanel(null, won ? 'Вы выиграли' : 'Вы проиграли', 'result');
     copy.append(element('p', won
-      ? 'Юми выбралась из ловушки памяти.'
-      : triedToMove ? 'Юми попыталась встать в гостиной. В снегу её тело осталось лежать.'
-        : 'Юми осталась в ловушке памяти.'));
+      ? 'Холод никуда не делся. Теперь Юми знает, где она.'
+      : triedToMove ? 'В гостиной Юми почти дошла до двери. В снегу она так и не поднялась.'
+        : 'Юми решила посидеть ещё минуту. В снегу она осталась лежать.'));
+    const guide = element('details', '', 'result-guide');
+    guide.append(
+      element('summary', 'Об аномалии и мире игры'),
+      element('h3', 'Ловушка памяти'),
+      element('p', 'Юми видит знакомую гостиную, хотя её тело осталось в снегу. Память соединяет обрывки дороги и дома. Восстановив, что чувствовала в эти моменты, Юми может заметить разрыв и найти настоящую опору.'),
+      element('h3', 'Эра Инферно'),
+      element('p', 'История происходит в 2200 году. За чертой Мирополиса, в Пустошах, приборы фиксируют аномальные сигналы. Юми выезжает проверять один из них у старой вехи.'),
+    );
+    copy.append(guide);
     actions.replaceChildren(button('Начать заново', start, 'primary'));
   }
 
-  function go(name) {
+  function go(name, turn = 0) {
     scene = name;
-    renderCurrent = () => go(name);
+    dialogueTurn = 0;
+    renderCurrent = () => go(name, turn);
     if (name === 'won' || name === 'lost') return result(name === 'won');
     if (name === 'cards') return showCards();
     if (name === '5.6') triedToMove = true;
 
     const step = storyScenes[name];
     if (step.cut) return showCut(step);
-    showPanel(step.loop, step.title, 'scene', step.location);
+    if (step.speakerFrames) {
+      preloadDialoguePortraits();
+      const turns = dialogueTurns(step);
+      turn = Math.min(turn, turns.length - 1);
+      dialogueTurn = turn;
+      const current = turns[turn];
+      const speaker = current.portrait || (current.speaker.startsWith('Джи') ? 'ji' : 'yumi');
+      const portrait = dialoguePortraits[speaker];
+      showPanel(null, step.title, 'scene', step.location);
+      visual.dataset.imageLayout = portrait.layout;
+      visual.dataset.speaker = speaker;
+      visual.style.backgroundPosition = '';
+      visual.style.backgroundImage = `url("${portrait.image}")`;
+      video.hidden = true;
+      lines(current.lines);
+      if (turn < turns.length - 1) {
+        renderChoices([{ label: 'Дальше', run: () => go(name, turn + 1) }]);
+      } else renderChoices(step.options);
+      return;
+    }
+    if (name === '2.0') preloadDialoguePortraits();
+    visual.dataset.speaker = '';
+    showPanel(step.image ? null : step.loop, step.title, 'scene', step.location);
+    visual.dataset.imageLayout = step.imageLayout || '';
+    visual.style.backgroundPosition = step.imagePosition || '';
+    if (step.image) {
+      video.hidden = true;
+      visual.style.backgroundImage = `url("${step.image}")`;
+    }
     if (step.branch) selectedBranches.set(Number(step.branch[0]), step.branch);
     const reply = branchReplies[selectedBranches.get(step.convergence)];
     if (reply) lines(reply);
     lines(step.lines);
+    if (step.deadEnd) {
+      actions.replaceChildren(button('Вернуться к развилке', () => returnToFork(step.returnTo), 'primary'));
+      return;
+    }
     renderChoices(step.options);
   }
 
-  function start() {
+  function enterStory() {
     music.pause();
     get('title-screen').hidden = true;
     screen.hidden = false;
+  }
+
+  function start() {
+    clearMedia();
+    enterStory();
     selectedBranches.clear();
+    jiProgress = { from: null, visits: {} };
     triedToMove = false;
     cardProgress = storyCards.map(() => ({ card: null, answered: false }));
     history.length = 0;
     go('1.1');
+    saveProgress();
   }
 
-  get('start-game').addEventListener('click', start);
-  playVideo.addEventListener('click', () => readyToPlay(mediaRevision));
+  refreshMenu();
+  startGame.addEventListener('click', start);
+  continueGame.addEventListener('click', () => {
+    if (!saved) return;
+    enterStory();
+    muted = saved.muted === true;
+    history.splice(0, history.length, ...saved.history);
+    restore(saved.frame);
+    if (activeLoop && video.paused) video.play().catch(() => {});
+  });
+  get('story-menu').addEventListener('click', () => {
+    showReturnChoices();
+  });
+  get('return-close').addEventListener('click', () => returnDialog.close());
+  get('return-menu').addEventListener('click', () => {
+    returnDialog.close();
+    showMenu();
+  });
+  playVideo.addEventListener('click', () => {
+    video.hidden = false;
+    if (video.error) video.load();
+    mediaError.hidden = true;
+    readyToPlay(mediaRevision);
+  });
   skipCut.addEventListener('click', () => {
     const cut = storyScenes[scene];
-    if (cut?.cut && screen.dataset.mode === 'cut') go(cut.next);
+    if (cut?.cut && screen.dataset.mode === 'cut') advanceCut(cut);
   });
   back.addEventListener('click', goBack);
   sound.addEventListener('click', () => {
     muted = !muted;
     syncSound();
+    saveProgress();
     if (activeLoop && video.paused) {
       const revision = mediaRevision;
       video.hidden = false;
@@ -316,32 +663,19 @@
       });
     }
   });
-  titleSound.addEventListener('click', async () => {
-    if (music.paused) {
-      try { await music.play(); } catch { return; }
-    } else music.pause();
-    titleSound.setAttribute('aria-pressed', String(!music.paused));
-    titleSound.setAttribute('aria-label', music.paused ? 'Включить музыку' : 'Выключить музыку');
-  });
+  function updateTitleSound() {
+    titleSound.setAttribute('aria-pressed', String(titleMusicEnabled));
+    titleSound.setAttribute('aria-label', titleMusicEnabled ? 'Выключить музыку' : 'Включить музыку');
+  }
 
-  document.querySelectorAll('.card-snow[data-flakes]').forEach(snow => {
-    for (let index = 0; index < Number(snow.dataset.flakes); index += 1) {
-      const flake = element('i', '', 'snowflake');
-      const variables = {
-        x: `${Math.random() * 100}%`,
-        size: `${1.7 + Math.random() * 2.4}px`,
-        duration: `${10 + Math.random() * 15}s`,
-        delay: `-${Math.random() * 23}s`,
-        opacity: `${0.23 + Math.random() * 0.35}`,
-        drift: `${32 + Math.random() * 50}px`,
-        sway: `${15 + Math.random() * 30}px`,
-        'orbit-x': '2px',
-        'orbit-y': '3px',
-        'orbit-duration': '4s',
-      };
-      Object.entries(variables).forEach(([key, value]) => flake.style.setProperty(`--${key}`, value));
-      flake.append(element('i', '', 'snow-grain'));
-      snow.append(flake);
+  titleSound.addEventListener('click', async () => {
+    if (titleMusicEnabled) {
+      titleMusicEnabled = false;
+      music.pause();
+    } else {
+      try { await music.play(); } catch { return; }
+      titleMusicEnabled = true;
     }
+    updateTitleSound();
   });
 })();
