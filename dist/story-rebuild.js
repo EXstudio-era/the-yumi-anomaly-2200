@@ -18,6 +18,7 @@
   const returnDialog = get('return-dialog');
   const returnList = get('return-list');
   const actOneScenes = new Set(Object.keys(storyScenes).filter(name => storyScenes[name].act === 1));
+  const resolveScene = name => storySceneAliases[name] || jiDialogue.aliases[name] || name;
   const decisionNames = {
     '1.2': 'Что проверить первым?',
     '2.1': 'Узнать взгляд Джи со стороны или рассказать о своих чувствах?',
@@ -279,7 +280,7 @@
   const history = [];
   let renderCurrent;
 
-  const knownScene = name => Object.hasOwn(storyScenes, name) || ['cards', 'won', 'lost'].includes(name);
+  const knownScene = name => Object.hasOwn(storyScenes, resolveScene(name)) || ['cards', 'won', 'lost'].includes(name);
   const validFrame = frame => frame && knownScene(frame.scene)
     && (frame.turn === undefined || (Number.isInteger(frame.turn) && frame.turn >= 0))
     && typeof frame.triedToMove === 'boolean'
@@ -299,6 +300,20 @@
   function readProgress() {
     try {
       const data = JSON.parse(localStorage.getItem(saveKey));
+      const migrate = frame => frame && storySceneAliases[frame.scene]
+        ? { ...frame, scene: storySceneAliases[frame.scene], turn: 0,
+          branches: Array.isArray(frame.branches) ? frame.branches.filter(([, id]) => !storySceneAliases[id]) : frame.branches }
+        : frame;
+      if (data) {
+        data.frame = migrate(data.frame);
+        if (Array.isArray(data.history)) {
+          const frames = data.history.map(migrate);
+          data.history = frames.filter((frame, i) => {
+            const next = frames[i + 1] || data.frame;
+            return !(['1Р2А', '1РН12'].includes(frame?.scene) && frame.scene === next?.scene);
+          });
+        }
+      }
       if (validFrame(data?.frame) && Array.isArray(data.history) && data.history.every(validFrame)) return data;
     } catch {
       // Storage can be disabled or unavailable.
@@ -336,12 +351,12 @@
     for (const [act, branch] of frame.branches) selectedBranches.set(act, branch);
     cardProgress = frame.cards.map(card => ({ ...card }));
     jiProgress = frame.ji ? { from: frame.ji.from, visits: { ...frame.ji.visits } } : { from: null, visits: {} };
-    const target = jiDialogue.aliases[frame.scene] || frame.scene;
+    const target = resolveScene(frame.scene);
     go(target, target === frame.scene ? (frame.turn ?? 0) : 0);
   }
 
   function travel(next) {
-    const target = jiDialogue.aliases[next] || next;
+    const target = resolveScene(next);
     if (storyScenes[target]?.jiFragment) {
       jiProgress = {
         from: scene || null,
@@ -356,7 +371,8 @@
     const render = renderCurrent;
     run();
     if (renderCurrent !== render) {
-      history.push(previous);
+      // Repeating the same shower must not add another identical back step.
+      if (!(previous.scene === '1Р2А' && scene === '1Р2А')) history.push(previous);
       saveProgress();
     }
   }
@@ -555,6 +571,7 @@
   }
 
   function go(name, turn = 0) {
+    name = resolveScene(name);
     scene = name;
     dialogueTurn = 0;
     renderCurrent = () => go(name, turn);
